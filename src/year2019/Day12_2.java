@@ -1,12 +1,10 @@
 package year2019;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Objects;
+import java.util.*;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
-//TODO not ready yet
 public class Day12_2 {
     private static class Coordinate {
         private int x;
@@ -18,53 +16,47 @@ public class Day12_2 {
             this.y = y;
             this.z = z;
         }
-
-        @Override
-        public boolean equals(Object o) {
-            if (!(o instanceof Coordinate that)) return false;
-            return x == that.x && y == that.y && z == that.z;
-        }
-
-        @Override
-        public int hashCode() {
-            return Objects.hash(x, y, z);
-        }
     }
 
-    private record Moon(Coordinate position, Coordinate velocity) {
-        private Moon copy() {
-            return new Moon(
-                    new Coordinate(position.x, position.y, position.z),
-                    new Coordinate(velocity.x, velocity.y, velocity.z)
-            );
-        }
-
-        @Override
-        public String toString() {
-            return "p(" + position.x + ", " + position.y + ", " + position.z + ")" +
-                    " " +
-                    "v(" + velocity.x + ", " + velocity.y + ", " + velocity.z + ")";
-        }
-    }
+    private record Moon(Coordinate position, Coordinate velocity) {}
 
     public String part2(List<String> input) {
         List<Moon> moons = readInput(input);
-        Moon moon1 = moons.getFirst().copy();
+        List<Integer> xInitial = moons.stream().map(moon -> moon.position.x).toList();
+        List<Integer> yInitial = moons.stream().map(moon -> moon.position.y).toList();
+        List<Integer> zInitial = moons.stream().map(moon -> moon.position.z).toList();
+        int xCycle = 0;
+        int yCycle = 0;
+        int zCycle = 0;
 
-        int before = 0;
         for (int i = 0; true; i++) {
             calculateVelocity(moons);
             move(moons);
 
-            if (moons.getFirst().equals(moon1)) {
-                return String.valueOf(i - before);
+            if (xCycle == 0
+                    && moons.stream().allMatch(moon -> moon.velocity.x == 0)
+                    && xInitial.equals(moons.stream().map(moon -> moon.position.x).toList())) {
+                xCycle = i+1;
+            }
+
+            if (yCycle == 0
+                    && moons.stream().allMatch(moon -> moon.velocity.y == 0)
+                    && yInitial.equals(moons.stream().map(moon -> moon.position.y).toList())) {
+                yCycle = i+1;
+            }
+
+            if (zCycle == 0
+                    && moons.stream().allMatch(moon -> moon.velocity.z == 0)
+                    && zInitial.equals(moons.stream().map(moon -> moon.position.z).toList())) {
+                zCycle = i+1;
+            }
+
+            if (xCycle != 0 && yCycle != 0 && zCycle != 0) {
+                break;
             }
         }
 
-        //Position x of moon 1 for time t
-        //px1(t) = px1(t-1) + vx(t-1)
-        //vx1(t) = vx1(t-1) + dx2(t-1) + dx3(t-1) + dx4(t-1)
-        //dx2(t-1) = px2(t-1) - px1(t-1) / |px2(t-1) - px1(t-1)|
+        return String.valueOf(lcm(List.of((long) xCycle, (long) yCycle, (long) zCycle)));
     }
 
     private List<Moon> readInput(List<String> input) {
@@ -85,6 +77,7 @@ public class Day12_2 {
 
         return moons;
     }
+
 
     private void calculateVelocity(List<Moon> moons) {
         for (int j = 0; j < moons.size(); j++) {
@@ -128,5 +121,49 @@ public class Day12_2 {
             moon.position.y += moon.velocity.y;
             moon.position.z += moon.velocity.z;
         }
+    }
+
+    private long lcm(List<Long> numbers) {
+        List<List<Long>> factorials = numbers.stream().map(this::factors).toList();
+        Set<Long> uniqueFactors = factorials.stream().flatMap(Collection::stream).collect(Collectors.toSet());
+
+        long result = 1;
+        for (long uniqueFactor : uniqueFactors) {
+            long maxAppears = factorials
+                    .stream()
+                    .mapToLong(factors -> factors
+                            .stream()
+                            .filter(number -> number == uniqueFactor)
+                            .count())
+                    .max().getAsLong();
+
+            result = (long) (result * Math.pow(uniqueFactor, maxAppears));
+        }
+
+        return result;
+    }
+
+    private List<Long> factors(long n) {
+        List<Long> factors = new ArrayList<>();
+
+        Queue<Long> remaining = new LinkedList<>();
+        remaining.add(n);
+
+        while (!remaining.isEmpty()) {
+            long number = remaining.poll();
+            if (number == 1) {
+                continue;
+            }
+
+            for (long i = 2; i <= n; i++) {
+                if (number % i == 0) {
+                    factors.add(i);
+                    remaining.add(number / i);
+                    break;
+                }
+            }
+        }
+
+        return factors;
     }
 }
