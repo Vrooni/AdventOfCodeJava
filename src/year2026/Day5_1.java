@@ -9,14 +9,14 @@ public class Day5_1 {
         String[] buttons = input.getFirst().split(" ");
 
         Set<Integer> numbers = new HashSet<>();
-        for (int i = 0; i < buttons.length; i++) {
-            int number = push(buttons[i], 0);
+        for (String button1 : buttons) {
+            int number = push(button1, 0);
 
-            for (int j = 0; j < buttons.length; j++) {
-                int newNumber = push(buttons[j], number);
+            for (String button2 : buttons) {
+                int newNumber = push(button2, number);
 
-                for (int k = 0; k < buttons.length; k++) {
-                    numbers.add(push(buttons[k], newNumber));
+                for (String button3 : buttons) {
+                    numbers.add(push(button3, newNumber));
                 }
             }
         }

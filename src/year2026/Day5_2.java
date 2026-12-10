@@ -5,25 +5,26 @@ import java.util.List;
 import java.util.Set;
 
 public class Day5_2 {
-    public String part1(List<String> input) {
+    private final Set<Integer> numbers = new HashSet<>();
+
+    public String part2(List<String> input) {
         String[] buttons = input.getFirst().split(" ");
-
-        Set<Integer> numbers = new HashSet<>();
-        for (int i = 0; i < buttons.length; i++) {
-            int number = push(buttons[i], 0);
-
-            for (int j = 0; j < buttons.length; j++) {
-                int newNumber = push(buttons[j], number);
-
-                for (int k = 0; k < buttons.length; k++) {
-                    numbers.add(push(buttons[k], newNumber));
-                }
-            }
-        }
-
+        findNumbers(buttons, 0);
         return String.valueOf(numbers.stream().mapToInt(i -> i).sum());
     }
 
+    private void findNumbers(String[] buttons, int number) {
+        for (String button : buttons) {
+            int newNumber = push(button, number);
+
+            if (numbers.contains(newNumber) || newNumber == number || newNumber >= 10000) {
+                continue;
+            }
+
+            numbers.add(newNumber);
+            findNumbers(buttons, newNumber);
+        }
+    }
     private int push(String button, int number) {
         if (button.contains("*")) {
             return number * Character.getNumericValue(button.charAt(2));
